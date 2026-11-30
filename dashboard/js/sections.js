@@ -601,28 +601,42 @@ const SECTIONS = [
         id: 'safety', title: 'Safety',
         render(d) {
             const s = d.safety;
-            const region = App.region;
+            if (!s) return null;
+            const period = span(s.periods);
+            if (s.hov_of) {
+                return card(this.id, this.title, period, `<p class="unavailable">Crash reports don't say whether a crash was in the express lanes or the main lanes,
+                    so crashes are not shown for express lanes. See <a href="?cor=${s.hov_of.id}">${esc(s.hov_of.name)}</a> for the freeway's crashes.</p>`);
+            }
+            const median = App.region.crash_rate_median;
             const n = s.periods.length - 1;
-            const rows = s.periods.map((p, k) => [p, fmt(s.crashes[k]), fmt(s.fatal_injury[k])]);
-            const rateCompare = s.crash_rate != null && region.crash_rate_mean
-                ? `, ${s.crash_rate > region.crash_rate_mean ? 'above' : 'below'} the average of ${fmt(region.crash_rate_mean)} for all corridors` : '';
-            return card(this.id, this.title, span(s.periods), `
+            const rows = s.periods.map((p, k) => [p, fmt(s.crashes[k]), fmt(s.killed[k]), fmt(s.serious[k])]);
+            const rateCompare = s.crash_rate != null && median
+                ? `, ${s.crash_rate > median ? 'above' : 'below'} the median of ${fmt(median)} for all corridors` : '';
+            return card(this.id, this.title, period, `
                 <div class="stats">
-                    ${stat(`Crash rate, ${esc(s.crash_rate_period)}`, fmt(s.crash_rate), `crashes per 100 million vehicle-miles${rateCompare}`)}
+                    ${stat(`Crash rate, ${esc(s.crash_rate_period ?? period)}`, fmt(s.crash_rate), `crashes per 100 million vehicle-miles${rateCompare}`)}
                     ${stat(`Crashes, ${esc(s.periods[n])}`, fmt(s.crashes[n]), changeShort(s.crashes[0], s.crashes[n], s.periods[0]))}
-                    ${stat(`Fatalities and injuries, ${esc(s.periods[n])}`, fmt(s.fatal_injury[n]), changeShort(s.fatal_injury[0], s.fatal_injury[n], s.periods[0]))}
+                    ${stat(`Killed or seriously injured, ${esc(s.periods[n])}`, fmt(s.ksi[n]), changeShort(s.ksi[0], s.ksi[n], s.periods[0]))}
+                    ${stat(`People walking or biking killed or seriously injured, ${esc(period)}`, fmt(s.ped_ksi + s.bike_ksi), `${fmt(s.ped_ksi)} walking, ${fmt(s.bike_ksi)} biking`)}
                 </div>
                 <div class="grid-2">
-                    <div><p class="chart-title">Crashes per year</p>${chartCanvas('chart-crashes', `Line chart of crashes per year on ${d.name}, ${span(s.periods)}. Values are in the data table below.`)}</div>
-                    <div><p class="chart-title">Fatalities and injuries per year</p>${chartCanvas('chart-injuries', `Line chart of fatalities and injuries per year on ${d.name}, ${span(s.periods)}. Values are in the data table below.`)}</div>
+                    <div><p class="chart-title">Crashes per year</p>${chartCanvas('chart-crashes', `Line chart of crashes per year on ${d.name}, ${period}. Values are in the data table below.`)}</div>
+                    <div><p class="chart-title">People killed or seriously injured per year</p>${chartCanvas('chart-injuries', `Line chart of people killed or seriously injured per year on ${d.name}, ${period}. Values are in the data table below.`)}</div>
                 </div>
-                ${dataTableDetails('Crashes, fatalities and injuries by year', ['Year', 'Crashes', 'Fatalities and injuries'], rows)}`);
+                ${dataTableDetails('Crashes and people killed or seriously injured, by year', ['Year', 'Crashes', 'Killed', 'Seriously injured'], rows)}
+                ${definition('About this data', [
+                    ['Source', `GDOT crash reports, ${period}, all severities.`],
+                    ['Matching', 'Crashes within 15 m (50 ft) of the corridor, or 40 m on divided highways drawn along one side; a crash near two corridors counts for the closer one. Crashes on ramps, and on local streets more than 5 m from the corridor, are left out.'],
+                    ['Killed or seriously injured', 'People who died or had a suspected serious injury (KABCO K and A), the measure used in federal and state safety targets.'],
+                    ['Crash rate', 'Crashes per 100 million vehicle-miles traveled, using GDOT traffic counts (both directions) and the corridor\'s length.'],
+                ])}`);
         },
         after(d) {
             const s = d.safety;
+            if (!s || s.hov_of) return;
             const style = { yMin: 0, digits: 0, points: true, lineWidth: 3, pointRadius: 8 };
             lineChart('chart-crashes', { labels: s.periods, series: [{ label: 'Crashes', data: s.crashes, color: SINGLE_COLOR }], ...style });
-            lineChart('chart-injuries', { labels: s.periods, series: [{ label: 'Fatalities and injuries', data: s.fatal_injury, color: SINGLE_COLOR }], ...style });
+            lineChart('chart-injuries', { labels: s.periods, series: [{ label: 'Killed or seriously injured', data: s.ksi, color: SINGLE_COLOR }], ...style });
         },
     },
 
