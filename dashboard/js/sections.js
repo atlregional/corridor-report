@@ -483,7 +483,6 @@ const SECTIONS = [
                     <text x="64" y="78" text-anchor="middle" class="cond-total-unit">miles</text></svg>
                 <div class="cond-items" role="group" aria-label="Miles by condition. Select a condition to highlight it on the map.">${items}</div>`;
             return card(this.id, this.title, r.period, `
-                ${r.snapshot ? `<p class="period-note">Snapshot: ${esc(new Date(`${r.snapshot}T00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))}.</p>` : ''}
                 <p class="summary">Average roughness is <strong>${fmt(r.iri_mean)} inches per mile</strong>
                     (<span class="badge ${r.class}">${esc(r.class_label)}</span>). Of the ${fmt(total, 1)} miles measured (both directions combined),
                     ${esc(pctText('good'))} are in good condition, ${esc(pctText('fair'))} fair, and ${esc(pctText('poor'))} poor.</p>
@@ -503,6 +502,7 @@ const SECTIONS = [
                     They are best for comparing corridors and spotting problem areas, not for judging a single location.</p>
                 ${definition('About this data', [
                     ['Source', 'NIRA Dynamics estimates roughness (International Roughness Index) and detects potholes from the built-in sensors of connected passenger cars.'],
+                    ...(r.snapshot ? [['Snapshot', `${new Date(`${r.snapshot}T00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.`]] : []),
                     ['Roughness', 'International Roughness Index (IRI) in inches per mile, aggregated over the past 60 days, with recent measurements weighted more heavily.'],
                     ['Condition classes', 'FHWA thresholds in inches per mile: good below 95, fair 95–170, poor above 170.'],
                     ['Coverage', 'Roads with less traffic have fewer measurements, so their estimates are less certain. Gaps on the map are stretches without enough data.'],
