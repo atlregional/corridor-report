@@ -185,15 +185,22 @@ const SECTIONS = [
             const b = d.bottleneck;
             if (!b || !b.location) return null;
             const r = b.rows;
-            const k = b.periods.length - 1;
-            return card(this.id, this.title, span(b.periods), `
+            const years = b.periods.map(yearLabel);
+            const year = String(App.region.reporting_year ?? years.at(-1) ?? '');
+            const k = years.lastIndexOf(year);
+            const duration = r.daily_duration[k]?.trim();
+            const noData = year ? `No ${esc(year)} data` : 'No data';
+            const hasCurrentData = duration || r.max_length_mi[k] != null || r.events[k] != null;
+            const headline = hasCurrentData ? `
                 <div class="stats">
                     <div class="stat stat-wide"><span class="stat-label">Key bottleneck location</span><span class="stat-value stat-text">${esc(b.location)}</span></div>
-                    ${stat(`Avg. daily duration, ${esc(yearLabel(b.periods[k]))}`, esc((r.daily_duration[k] ?? '–').trim()), 'of congestion per day')}
-                    ${stat(`Avg. maximum queue, ${esc(yearLabel(b.periods[k]))}`, `${fmt(r.max_length_mi[k], 2)} mi`)}
-                    ${stat(`Events and incidents, ${esc(yearLabel(b.periods[k]))}`, fmt(r.events[k]))}
-                </div>
-                ${dataTableDetails(`Key bottleneck measures by year at ${b.location}`, ['Measure', ...b.periods.map(yearLabel)], [
+                    ${stat(`Avg. daily duration, ${esc(year)}`, duration ? esc(duration) : noData, duration ? 'of congestion per day' : '')}
+                    ${stat(`Avg. maximum queue, ${esc(year)}`, r.max_length_mi[k] == null ? '–' : `${fmt(r.max_length_mi[k], 2)} mi`)}
+                    ${stat(`Events and incidents, ${esc(year)}`, fmt(r.events[k]))}
+                </div>` : `<p class="summary">${noData}.</p>`;
+            return card(this.id, this.title, hasCurrentData ? span(b.periods) : '', `
+                ${headline}
+                ${dataTableDetails(`Key bottleneck measures by year at ${b.location}`, ['Measure', ...years], [
                     ['Events and incidents', ...r.events.map(v => fmt(v))],
                     ['Avg. maximum queue length (miles)', ...r.max_length_mi.map(v => fmt(v, 2))],
                     ['Avg. daily duration of congestion', ...r.daily_duration.map(v => (v ?? '–').trim())],
