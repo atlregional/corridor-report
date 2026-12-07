@@ -573,7 +573,7 @@ const SECTIONS = [
                     ['Engine type', 'Vehicle-miles', 'CO₂', 'NOx', 'PM2.5'],
                     e.by_engine.map(x => [x.engine, fmt(x.vmt_share, 1), fmt(x.co2_share, 1), fmt(x.nox_share, 1), fmt(x.pm25_share, 1)]))}</details>
                 ${definition('Where do these numbers come from?',
-                    `Estimates from the RITIS Energy Use and Emissions model (University of Maryland CATT Lab), which is based on EPA’s MOVES3. It combines probe vehicle speeds, traffic volumes, and vehicle registrations for every day of the week. These are tailpipe emissions generated on the corridor, not measurements of the air people breathe. Because emissions are estimated per vehicle-mile, they rise and fall mainly with traffic volume. Values are for an average day within each year's reporting period. To compare corridors of different lengths, CO₂ is also shown per mile of corridor, both directions combined.`)}`);
+                    `Estimates from the RITIS Energy Use and Emissions model (University of Maryland CATT Lab), which is based on EPA’s MOVES3. It combines probe vehicle speeds, traffic volumes, and vehicle registrations for every day of the week. The estimates cover only light-duty passenger vehicles. These are tailpipe emissions generated on the corridor, not measurements of the air people breathe. Because emissions are estimated per vehicle-mile, they rise and fall mainly with traffic volume. Values are for an average day within each year's reporting period. To compare corridors of different lengths, CO₂ is also shown per mile of corridor, both directions combined.`)}`);
         },
         // all-corridor spread, when it covers the same period as this corridor's newest data
         comparison(e) {
