@@ -390,7 +390,7 @@ const App = {
         this.report = d;
         this.renderReport(d);
 
-        document.title = `${d.name} | Corridor Performance Dashboard`;
+        document.title = `${d.name} | Corridor Performance Report`;
         document.getElementById('announcer').textContent = scroll
             ? `Showing the report for ${d.name}.`
             : `${d.name} selected. Its report is ready below; use View report to go to it.`;
