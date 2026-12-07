@@ -189,12 +189,15 @@ const SECTIONS = [
             const year = String(App.region.reporting_year ?? years.at(-1) ?? '');
             const k = years.lastIndexOf(year);
             const duration = r.daily_duration[k]?.trim();
+            // Keep the reported value visible while flagging durations at or above 12 hours for review.
+            const needsReview = value => /\b[1-9]\d*\s*d\b/.test(value) || Number(value?.match(/(\d+)\s*h\b/)?.[1] ?? 0) >= 12;
+            const durationNote = needsReview(duration) ? 'Unusually long duration, pending verification' : 'of congestion per day';
             const noData = year ? `No ${esc(year)} data` : 'No data';
             const hasCurrentData = duration || r.max_length_mi[k] != null || r.events[k] != null;
             const headline = hasCurrentData ? `
                 <div class="stats">
                     <div class="stat stat-wide"><span class="stat-label">Key bottleneck location</span><span class="stat-value stat-text">${esc(b.location)}</span></div>
-                    ${stat(`Avg. daily duration, ${esc(year)}`, duration ? esc(duration) : noData, duration ? 'of congestion per day' : '')}
+                    ${stat(`Avg. daily duration, ${esc(year)}`, duration ? esc(duration) : noData, duration ? durationNote : '')}
                     ${stat(`Avg. maximum queue, ${esc(year)}`, r.max_length_mi[k] == null ? '–' : `${fmt(r.max_length_mi[k], 2)} mi`)}
                     ${stat(`Events and incidents, ${esc(year)}`, fmt(r.events[k]))}
                 </div>` : `<p class="summary">${noData}.</p>`;
@@ -203,11 +206,11 @@ const SECTIONS = [
                 ${dataTableDetails(`Key bottleneck measures by year at ${b.location}`, ['Measure', ...years], [
                     ['Events and incidents', ...r.events.map(v => fmt(v))],
                     ['Avg. maximum queue length (miles)', ...r.max_length_mi.map(v => fmt(v, 2))],
-                    ['Avg. daily duration of congestion', ...r.daily_duration.map(v => (v ?? '–').trim())],
+                    ['Avg. daily duration of congestion', ...r.daily_duration.map(v => needsReview(v) ? `${v.trim()} (pending verification)` : (v ?? '–').trim())],
                 ], 'Show all years')}
                 ${definition('What do these measures mean?', [
                     ['Key bottleneck location', 'the bottleneck that appears in the RITIS bottleneck ranking for this corridor in the most years; ties go to the one ranked highest in the most recent year.'],
-                    ['Average daily duration', 'the average time per day that congestion is detected at the bottleneck.'],
+                    ['Average daily duration', 'the average time RITIS detected congestion at this bottleneck per calendar day in the reporting period.'],
                     ['Average maximum queue', 'the average length of the queue formed by congestion.'],
                     ['Events and incidents', 'traffic events and incidents reported within the bottleneck segment.'],
                 ])}`);
