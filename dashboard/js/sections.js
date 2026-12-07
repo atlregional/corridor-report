@@ -77,6 +77,12 @@ function stat(label, value, note = '') {
     return `<div class="stat"><span class="stat-label">${label}</span><span class="stat-value">${value}</span>${note ? `<span class="stat-note">${note}</span>` : ''}</div>`;
 }
 
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const tooltip = document.getElementById('bottleneck-duration-tooltip');
+    if (tooltip) tooltip.hidden = true;
+});
+
 /* 1 -> '1st', 13 -> '13th', 22 -> '22nd' */
 function ordinal(n) {
     const v = Math.round(n), mod100 = v % 100;
@@ -191,13 +197,18 @@ const SECTIONS = [
             const duration = r.daily_duration[k]?.trim();
             // Keep the reported value visible while flagging durations at or above 12 hours for review.
             const needsReview = value => /\b[1-9]\d*\s*d\b/.test(value) || Number(value?.match(/(\d+)\s*h\b/)?.[1] ?? 0) >= 12;
-            const durationNote = needsReview(duration) ? 'Unusually long duration, pending verification' : 'of congestion per day';
+            const reviewFlag = needsReview(duration) ? `
+                <span class="bottleneck-duration-review">
+                    <button type="button" aria-label="Duration review status" aria-describedby="bottleneck-duration-tooltip"><span aria-hidden="true">!</span></button>
+                    <span id="bottleneck-duration-tooltip" role="tooltip" hidden>Unusually long duration, pending verification.</span>
+                </span>` : '';
             const noData = year ? `No ${esc(year)} data` : 'No data';
+            const durationValue = reviewFlag ? `<span class="bottleneck-duration-value">${esc(duration)}${reviewFlag}</span>` : esc(duration);
             const hasCurrentData = duration || r.max_length_mi[k] != null || r.events[k] != null;
             const headline = hasCurrentData ? `
                 <div class="stats">
                     <div class="stat stat-wide"><span class="stat-label">Key bottleneck location</span><span class="stat-value stat-text">${esc(b.location)}</span></div>
-                    ${stat(`Avg. daily duration, ${esc(year)}`, duration ? esc(duration) : noData, duration ? durationNote : '')}
+                    ${stat(`Avg. daily duration, ${esc(year)}`, duration ? durationValue : noData, duration ? 'of congestion per day' : '')}
                     ${stat(`Avg. maximum queue, ${esc(year)}`, r.max_length_mi[k] == null ? '–' : `${fmt(r.max_length_mi[k], 2)} mi`)}
                     ${stat(`Events and incidents, ${esc(year)}`, fmt(r.events[k]))}
                 </div>` : `<p class="summary">${noData}.</p>`;
@@ -214,6 +225,23 @@ const SECTIONS = [
                     ['Average maximum queue', 'the average length of the queue formed by congestion.'],
                     ['Events and incidents', 'traffic events and incidents reported within the bottleneck segment.'],
                 ])}`);
+        },
+        after() {
+            const flag = document.querySelector('.bottleneck-duration-review');
+            if (!flag) return;
+            const button = flag.querySelector('button');
+            const tooltip = flag.querySelector('[role="tooltip"]');
+            flag.addEventListener('pointerenter', e => {
+                if (e.pointerType === 'mouse') tooltip.hidden = false;
+            });
+            flag.addEventListener('pointerleave', e => {
+                if (e.pointerType === 'mouse' && !button.matches(':focus-visible')) tooltip.hidden = true;
+            });
+            button.addEventListener('focus', () => {
+                if (button.matches(':focus-visible')) tooltip.hidden = false;
+            });
+            button.addEventListener('blur', () => { tooltip.hidden = true; });
+            button.addEventListener('click', () => { tooltip.hidden = !tooltip.hidden; });
         },
     },
 
